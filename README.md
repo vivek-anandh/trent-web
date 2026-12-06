@@ -14,7 +14,7 @@ A simple AngularJS 1.x application for managing investment portfolios (funds, bo
 trent-web/
 ├── index.html                      # Main layout with nav + ng-view
 ├── app.js                          # Angular app, routes, shared config
-├── DashboardController.js          # Home dashboard controller (portfolio calculations, fetchApi with caching)
+├── DashboardController.js          # Home dashboard controller (portfolio calculations, latest-NAV fetch with caching)
 ├── PortfolioPerformanceController.js # Portfolio performance screen (multi-fund charts)
 ├── FundDetailController.js         # Fund detail screen (single-fund NAV + investment charts)
 ├── Login.js                        # Auth flow (OIDC/Cognito, URL cleanup after auth)
@@ -69,10 +69,11 @@ trent-web/
 ## Key Features
 
 ### NAV Data Fetching
-- Real NAV history from `https://api.mfapi.in/mf/{fundId}`
-- **24-hour localStorage caching** via `fetchApi()` (shared between Dashboard and Portfolio Performance)
-- Cache key: `nav_hist_{fundId}`, stores `{ savedAt, expiresAt, content }`
-- Graceful fallback: if API fails, charts render with available data
+- **Dashboard**: latest NAV only from `https://api.mfapi.in/mf/{fundId}/latest` via `fetchLatestApi()`
+- **Portfolio Performance / Fund Detail**: full history from `https://api.mfapi.in/mf/{fundId}` via `fetchApi()`
+- **Daily localStorage caching** (expires at 6:00 AM, both endpoints): `nav_latest_{fundId}` and `nav_hist_{fundId}`
+- Latest-only mode remembers the previous day's NAV in `nav_snapshot_{fundId}` so the dashboard's "Today / 1d" change still works without the full history
+- Graceful fallback: if API fails, charts render with available data; a first-ever latest fetch shows a 0 change until a previous day is remembered
 
 ### Chart Fullscreen (Grafana-style)
 - Click any chart card header icon → full-screen overlay (92vw × 88vh)
@@ -100,7 +101,7 @@ Open `http://localhost:8081` (or 3000/8080).
 - **prodMode** in `app.js` (line 1): `true` = calls AWS API Gateway, `false` = uses local `data/api.json`
 - **accessToken** in `app.js` (line 2): Set via `Login.js` auth flow (Cognito OIDC)
 - **API Base**: `https://8ecbjv99ca.execute-api.ap-south-1.amazonaws.com/UAT/`
-- **NAV API**: `https://api.mfapi.in/mf/{fundId}` (public, no auth required)
+- **NAV API**: `https://api.mfapi.in/mf/{fundId}` (full history) and `https://api.mfapi.in/mf/{fundId}/latest` (dashboard, public, no auth required)
 
 ## API Endpoints (prodMode)
 | Endpoint | Method | Body |

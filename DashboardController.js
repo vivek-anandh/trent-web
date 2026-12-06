@@ -296,7 +296,9 @@ function outputDecorator(data) {
     response.totals.net = (response.totals.value - response.totals.investment).toFixed(0);
     response.totals.netP = ((response.totals.value - response.totals.investment) * 100 / response.totals.investment).toFixed(3);
     let previousValueOriginal = response.totals.value - response.totals.previousValue;
-    response.totals.previousValueP = ((response.totals.value - previousValueOriginal) * 100 / previousValueOriginal).toFixed(3);
+    response.totals.previousValueP = previousValueOriginal > 0
+        ? ((response.totals.value - previousValueOriginal) * 100 / previousValueOriginal).toFixed(3)
+        : 0;
 
     return response;
 }
@@ -385,7 +387,9 @@ function calculateFund(fund, hist) {
         fund.isActive = fund.investment > 0 ? true : false;
         fund.net = (fund.value - fund.investment).toFixed(0);
         fund.netP = ((fund.value - fund.investment) * 100 / fund.investment).toFixed(3);
-        fund.previousValueP = ((fund.value - fund.previousValue) * 100 / fund.previousValue).toFixed(3);
+        fund.previousValueP = fund.previousValue > 0
+            ? ((fund.value - fund.previousValue) * 100 / fund.previousValue).toFixed(3)
+            : 0;
         fund.previousValue = (fund.value - fund.previousValue).toFixed(0);
         fund.investment = Number(fund.investment.toFixed(0));
         fund.value = fund.value.toFixed(0);
@@ -461,7 +465,9 @@ function calculatePortfolio(funds, fundHist) {
 function navHistPromise(fundId) {
     return new Promise(function (resolve, reject) {
         try {
-            fetchApi(fundId).
+            // Dashboard only needs the latest NAV (plus locally remembered previous
+            // day for the 1d change), so avoid downloading the full history.
+            fetchLatestApi(fundId).
                 then((response) =>  JSON.parse(response)).
                 then((body) => {
                     let response = {};
